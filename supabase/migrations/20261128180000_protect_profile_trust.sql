@@ -184,3 +184,16 @@ grant update (
   avatar_path,
   privacy_saved_at
 ) on table public.profiles to authenticated;
+
+revoke delete, truncate, references, trigger on table public.profiles from authenticated;
+revoke truncate, references, trigger on table public.profiles from service_role;
+
+-- MAINTAIN exists only in PostgreSQL 17+. Dynamic SQL keeps this statement
+-- from being parsed on PostgreSQL 16 and older.
+do $revoke_maintain$
+begin
+  if pg_catalog.current_setting('server_version_num')::integer >= 170000 then
+    execute 'revoke maintain on table public.profiles from authenticated, service_role';
+  end if;
+end
+$revoke_maintain$;

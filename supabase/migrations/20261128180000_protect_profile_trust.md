@@ -14,7 +14,7 @@ Depodaki açık yetki şudur:
 grant select, insert, update on public.profiles to authenticated;
 ```
 
-Migration dosyaları `anon` veya `service_role` için `profiles` yetkisi vermez. Canlı veritabanında platformun eklediği yetkiler bu depoda yoktur. Migration `public` ve `anon` üzerindeki tablo yetkilerini kaldırır. Uygulamadan önce şu sonucu saklayın; geri almada bu liste esastır:
+Migration dosyaları `anon` veya `service_role` için `profiles` yetkisi vermez. Canlı veritabanında platformun eklediği yetkiler bu depoda yoktur. Uygulamadan önce şu sonucu saklayın; geri almada bu liste esastır:
 
 ```sql
 select grantee, privilege_type, is_grantable
@@ -61,9 +61,24 @@ commit;
 
 Sonraki yetki değişiklikleri bu SQL ile değil, giriş yapmış bir yöneticinin `admin_set_profile_access(uuid, text, boolean)` çağrısıyla yapılır. Yönetici kendi satırını bu fonksiyonla değiştiremez. Son yönetici kaldırılamaz.
 
+## Migration sonrası tablo yetkileri
+
+`authenticated` rolünde kalan yetkiler tablo düzeyinde `SELECT` ve güvenli kolonlarda `INSERT` ile `UPDATE` olur. `public` ve `anon` rollerinin tablo yetkileri tamamen kalkar.
+
+Migration şu yetkileri açıkça kaldırır:
+
+- `authenticated`: `DELETE`, `TRUNCATE`, `REFERENCES`, `TRIGGER`
+- `service_role`: `TRUNCATE`, `REFERENCES`, `TRIGGER`
+
+`service_role` üzerindeki `SELECT`, `INSERT`, `UPDATE` ve `DELETE` durur. Sunucu anahtarı bu dört yetkiyi kullanmaya devam eder. Trust kolonlarını bu rol yine değiştiremez; trigger yalnızca `postgres` ve `supabase_admin` rollerine izin verir.
+
+`TRUNCATE` satır güvenliğine tabi değildir. `REFERENCES` ve `TRIGGER` uygulamanın profil akışında kullanılmaz. `DELETE`, `authenticated` rolünde politika da olmadığı hâlde ayrıca kaldırılır.
+
+`MAINTAIN` yalnızca PostgreSQL 17 ve sonrasında vardır. Migration `server_version_num` değerini okur. Değer `170000` veya daha büyükse `MAINTAIN` hem `authenticated` hem `service_role` rolünden dinamik SQL ile kalkar. PostgreSQL 16 ve öncesinde bu komut ayrıştırılmaz ve migration hata vermez.
+
 ## Geri alma
 
-Önce saklanan yetki görüntüsüne bakın. Görüntü yalnızca `authenticated` için `SELECT`, `INSERT` ve `UPDATE` gösteriyorsa aşağıdaki işlem depodaki eski hâli kurar. Görüntüde `anon`, `service_role` veya kolon yetkisi varsa, onları da görüntüdeki satırlara göre ayrıca geri verin. Bu betik o platform yetkilerini uydurmaz.
+Önce saklanan yetki görüntüsüne bakın. Görüntü yalnızca `authenticated` için `SELECT`, `INSERT` ve `UPDATE` gösteriyorsa aşağıdaki işlem depodaki eski hâli kurar. Bu betik `DELETE`, `TRUNCATE`, `REFERENCES`, `TRIGGER` ve `MAINTAIN` yetkilerini geri vermez. Görüntüde bu yetkiler, `anon`, `service_role` veya kolon yetkisi varsa onları görüntüdeki satırlara göre ayrıca geri verin. Bu betik o platform yetkilerini uydurmaz.
 
 ```sql
 begin;
