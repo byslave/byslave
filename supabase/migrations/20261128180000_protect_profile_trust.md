@@ -68,9 +68,9 @@ Sonraki yetki değişiklikleri bu SQL ile değil, giriş yapmış bir yöneticin
 Migration şu yetkileri açıkça kaldırır:
 
 - `authenticated`: `DELETE`, `TRUNCATE`, `REFERENCES`, `TRIGGER`
-- `service_role`: `TRUNCATE`, `REFERENCES`, `TRIGGER`
+- `service_role`: `DELETE`, `TRUNCATE`, `REFERENCES`, `TRIGGER`
 
-`service_role` üzerindeki `SELECT`, `INSERT`, `UPDATE` ve `DELETE` durur. Sunucu anahtarı bu dört yetkiyi kullanmaya devam eder. Trust kolonlarını bu rol yine değiştiremez; trigger yalnızca `postgres` ve `supabase_admin` rollerine izin verir.
+`service_role` üzerindeki `SELECT`, `INSERT` ve `UPDATE` durur. Sunucu anahtarı bu üç yetkiyi kullanmaya devam eder. Trust kolonlarını bu rol yine değiştiremez; trigger yalnızca `postgres` ve `supabase_admin` rollerine izin verir. Projede `service_role` ile `profiles` satırı silen bir sunucu akışı yoktur. Hesap silme yalnızca cihazdaki depoyu temizler.
 
 `TRUNCATE` satır güvenliğine tabi değildir. `REFERENCES` ve `TRIGGER` uygulamanın profil akışında kullanılmaz. `DELETE`, `authenticated` rolünde politika da olmadığı hâlde ayrıca kaldırılır.
 
@@ -78,7 +78,7 @@ Migration şu yetkileri açıkça kaldırır:
 
 ## Geri alma
 
-Önce saklanan yetki görüntüsüne bakın. Görüntü yalnızca `authenticated` için `SELECT`, `INSERT` ve `UPDATE` gösteriyorsa aşağıdaki işlem depodaki eski hâli kurar. Bu betik `DELETE`, `TRUNCATE`, `REFERENCES`, `TRIGGER` ve `MAINTAIN` yetkilerini geri vermez. Görüntüde bu yetkiler, `anon`, `service_role` veya kolon yetkisi varsa onları görüntüdeki satırlara göre ayrıca geri verin. Bu betik o platform yetkilerini uydurmaz.
+Önce saklanan yetki görüntüsüne bakın. Görüntü yalnızca `authenticated` için `SELECT`, `INSERT` ve `UPDATE` gösteriyorsa aşağıdaki işlem depodaki eski hâli kurar. Bu betik `authenticated` ve `service_role` rollerinden kaldırılan `DELETE` yetkisini geri vermez. `TRUNCATE`, `REFERENCES`, `TRIGGER` ve `MAINTAIN` yetkilerini de geri vermez. Görüntüde `service_role` için `DELETE` varsa, onu ve görüntüdeki diğer platform yetkilerini satırlara göre ayrıca geri verin. Bu betik o yetkileri uydurmaz.
 
 ```sql
 begin;

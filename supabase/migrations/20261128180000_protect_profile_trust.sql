@@ -186,7 +186,7 @@ grant update (
 ) on table public.profiles to authenticated;
 
 revoke delete, truncate, references, trigger on table public.profiles from authenticated;
-revoke truncate, references, trigger on table public.profiles from service_role;
+revoke delete, truncate, references, trigger on table public.profiles from service_role;
 
 -- MAINTAIN exists only in PostgreSQL 17+. Dynamic SQL keeps this statement
 -- from being parsed on PostgreSQL 16 and older.
