@@ -1,0 +1,112 @@
+'use client';
+
+import { useEffect, useRef, type RefObject } from 'react';
+import type { ParsedGame } from '@/lib/pgn/parsePgn';
+
+type MoveListProps = {
+  game: ParsedGame;
+  ply: number;
+  onPly: (ply: number) => void;
+};
+
+export function MoveList({ game, ply, onPly }: MoveListProps) {
+  const activeRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    activeRef.current?.scrollIntoView({ block: 'nearest' });
+  }, [ply]);
+
+  const rows: { number: number; white: number; black: number | null }[] = [];
+  for (let index = 0; index < game.moves.length; index += 2) {
+    rows.push({
+      number: index / 2 + 1,
+      white: index + 1,
+      black: index + 1 < game.moves.length ? index + 2 : null,
+    });
+  }
+
+  return (
+    <nav className="min-h-0 flex-1 overflow-y-auto" aria-label="Hamle listesi">
+      <div className="sticky top-0 grid grid-cols-[2.5rem_1fr_1fr] gap-1 border-b border-line bg-raised px-3 py-2 text-xs uppercase tracking-wide text-muted">
+        <span>#</span>
+        <span>Beyaz</span>
+        <span>Siyah</span>
+      </div>
+      <div className="px-2 py-2">
+        <button
+          type="button"
+          ref={ply === 0 ? activeRef : undefined}
+          className={moveClass(ply === 0)}
+          aria-current={ply === 0 ? 'true' : undefined}
+          onClick={() => onPly(0)}
+        >
+          Başlangıç
+        </button>
+        <ol className="mt-1">
+          {rows.map((row) => (
+            <li key={row.number} className="grid grid-cols-[2.5rem_1fr_1fr] gap-1">
+              <span className="self-center pl-1 text-sm text-muted">{row.number}</span>
+              <MoveButton
+                game={game}
+                ply={row.white}
+                active={ply === row.white}
+                activeRef={activeRef}
+                onPly={onPly}
+              />
+              {row.black === null ? (
+                <span />
+              ) : (
+                <MoveButton
+                  game={game}
+                  ply={row.black}
+                  active={ply === row.black}
+                  activeRef={activeRef}
+                  onPly={onPly}
+                />
+              )}
+            </li>
+          ))}
+        </ol>
+      </div>
+    </nav>
+  );
+}
+
+function MoveButton({
+  game,
+  ply,
+  active,
+  activeRef,
+  onPly,
+}: {
+  game: ParsedGame;
+  ply: number;
+  active: boolean;
+  activeRef: RefObject<HTMLButtonElement | null>;
+  onPly: (ply: number) => void;
+}) {
+  const move = game.moves[ply - 1];
+  if (!move) return null;
+
+  return (
+    <button
+      type="button"
+      ref={active ? activeRef : undefined}
+      className={moveClass(active)}
+      aria-current={active ? 'step' : undefined}
+      onClick={() => onPly(ply)}
+    >
+      {move.san}
+    </button>
+  );
+}
+
+function moveClass(active: boolean): string {
+  return [
+    'min-h-10 rounded-md px-2 text-left text-sm',
+    'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent',
+    active
+      ? 'bg-[color-mix(in_srgb,var(--accent)_22%,transparent)] font-semibold text-ink'
+      : 'text-ink hover:bg-sunken',
+  ].join(' ');
+}

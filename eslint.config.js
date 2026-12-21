@@ -6,6 +6,13 @@ module.exports = defineConfig([
   expoConfig,
   eslintConfigPrettier,
   {
-    ignores: ['dist/*', '.expo/*', 'node_modules/*', 'web-build/*', 'coverage/*'],
+    ignores: [
+      'dist/*',
+      '.expo/*',
+      'node_modules/*',
+      'web-build/*',
+      'coverage/*',
+      'neden-kaybettim/**',
+    ],
   },
 ]);

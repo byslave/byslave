@@ -1,0 +1,131 @@
+'use client';
+
+import { useState, useSyncExternalStore } from 'react';
+import { parsePgn, type ParsedGame, type PgnErrorCode } from '@/lib/pgn/parsePgn';
+import { PgnForm } from './PgnForm';
+import { ReviewPanel } from './ReviewPanel';
+import { PGN_STORAGE_KEY, SAMPLE_PGN } from './sampleGame';
+import { ThemeToggle } from './ThemeToggle';
+
+type View = {
+  draft: string;
+  game: ParsedGame | null;
+};
+
+const emptyView: View = { draft: '', game: null };
+
+let cachedView: View | null = null;
+
+function subscribe() {
+  return () => {};
+}
+
+function readStoredView(): View {
+  if (cachedView) return cachedView;
+  const saved = readSavedPgn();
+  if (!saved) {
+    cachedView = emptyView;
+    return cachedView;
+  }
+  const parsed = parsePgn(saved);
+  cachedView = parsed.ok ? { draft: saved, game: parsed.game } : { draft: saved, game: null };
+  return cachedView;
+}
+
+export function Studio() {
+  const stored = useSyncExternalStore(subscribe, readStoredView, () => emptyView);
+  const [override, setOverride] = useState<View | null>(null);
+  const [error, setError] = useState<PgnErrorCode | null>(null);
+  const [ply, setPly] = useState(0);
+  const [orientation, setOrientation] = useState<'white' | 'black'>('white');
+  const view = override ?? stored;
+
+  function openPgn(raw: string) {
+    const parsed = parsePgn(raw);
+    if (!parsed.ok) {
+      setError(parsed.error);
+      return;
+    }
+    setError(null);
+    setOverride({ draft: raw, game: parsed.game });
+    setPly(0);
+    setOrientation('white');
+    writeSavedPgn(raw);
+  }
+
+  function closeGame() {
+    setOverride({ draft: view.draft, game: null });
+    setPly(0);
+    setOrientation('white');
+    writeSavedPgn(null);
+  }
+
+  return (
+    <div className="flex min-h-full flex-col bg-bg text-ink">
+      <a
+        href="#icerik"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-10 focus:rounded-md focus:bg-raised focus:px-3 focus:py-2"
+      >
+        İçeriğe geç
+      </a>
+      <header className="border-b border-line">
+        <div className="mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+          <div>
+            <p className="font-display text-3xl leading-none tracking-tight">Neden Kaybettim?</p>
+            <p className="mt-2 max-w-xl text-sm leading-6 text-muted">
+              Bir partiyi aç ve hamle hamle gez. Neden kaybettiğin sonraki adımda anlatılacak.
+            </p>
+          </div>
+          <ThemeToggle />
+        </div>
+      </header>
+
+      <main id="icerik" className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6">
+        {view.game ? (
+          <ReviewPanel
+            game={view.game}
+            ply={ply}
+            orientation={orientation}
+            onPly={setPly}
+            onFlip={() => setOrientation((current) => (current === 'white' ? 'black' : 'white'))}
+            onClose={closeGame}
+          />
+        ) : (
+          <PgnForm
+            draft={view.draft}
+            error={error}
+            onDraft={(value) => {
+              setOverride({ draft: value, game: null });
+              if (error) setError(null);
+            }}
+            onSubmit={() => openPgn(view.draft)}
+            onSample={() => openPgn(SAMPLE_PGN)}
+          />
+        )}
+      </main>
+
+      <footer className="border-t border-line">
+        <p className="mx-auto w-full max-w-6xl px-4 py-4 text-sm text-muted sm:px-6">
+          Bu adım yalnız tahtayı gösterir. Stockfish, Maia ve hesap bağlantısı henüz yok.
+        </p>
+      </footer>
+    </div>
+  );
+}
+
+function readSavedPgn(): string | null {
+  try {
+    return sessionStorage.getItem(PGN_STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function writeSavedPgn(value: string | null) {
+  try {
+    if (value === null) sessionStorage.removeItem(PGN_STORAGE_KEY);
+    else sessionStorage.setItem(PGN_STORAGE_KEY, value);
+  } catch {
+    // The review still works for this visit when storage is blocked.
+  }
+}
