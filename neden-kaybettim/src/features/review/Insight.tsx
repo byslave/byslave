@@ -1,0 +1,99 @@
+import { explainMoments, explainMove, pickCritical } from '@/lib/analysis/report';
+import { formatEval } from '@/lib/analysis/score';
+import type { AnalyzedMove } from '@/lib/analysis/types';
+import { classColor, classLabel } from './labels';
+
+type InsightProps = {
+  moves: AnalyzedMove[];
+  focus: 'w' | 'b';
+  result: string;
+  ply: number;
+  onPly: (ply: number) => void;
+  onFocus: (side: 'w' | 'b') => void;
+  runningLabel: string | null;
+};
+
+export function Insight({ moves, focus, result, ply, onPly, onFocus, runningLabel }: InsightProps) {
+  const moments = pickCritical(moves, focus);
+  const explanation = explainMoments(moments, { side: focus, result });
+  const current = moves.find((move) => move.ply === ply) ?? null;
+
+  return (
+    <div className="flex flex-col gap-3 border-b border-line px-4 py-4">
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Hangi taraf incelensin">
+        <SideButton label="Beyazı incele" pressed={focus === 'w'} onClick={() => onFocus('w')} />
+        <SideButton label="Siyahı incele" pressed={focus === 'b'} onClick={() => onFocus('b')} />
+      </div>
+      {runningLabel ? (
+        <p className="text-sm text-muted" role="status">
+          {runningLabel}
+        </p>
+      ) : null}
+      <p className="text-base leading-7">{explanation.summary}</p>
+      {moments.length > 0 ? (
+        <ol className="flex flex-col gap-2" aria-label="Kritik anlar">
+          {moments.map((moment) => (
+            <li key={moment.ply}>
+              <button
+                type="button"
+                onClick={() => onPly(moment.ply)}
+                className="flex w-full items-start gap-3 rounded-md px-2 py-2 text-left hover:bg-sunken focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                aria-current={ply === moment.ply ? 'true' : undefined}
+              >
+                <span
+                  className="mt-1 inline-block size-2.5 shrink-0 rounded-full"
+                  style={{ background: classColor[moment.classification] }}
+                  aria-hidden
+                />
+                <span className="min-w-0">
+                  <span className="block text-sm font-medium">
+                    {Math.ceil(moment.ply / 2)}
+                    {moment.color === 'b' ? '...' : '.'} {moment.san}
+                    <span className="ml-2 font-normal text-muted">
+                      {classLabel[moment.classification]}
+                    </span>
+                  </span>
+                  <span className="mt-1 block text-sm leading-6 text-muted">
+                    {explanation.moments.find((item) => item.ply === moment.ply)?.text}
+                  </span>
+                </span>
+              </button>
+            </li>
+          ))}
+        </ol>
+      ) : null}
+      {current && !moments.some((moment) => moment.ply === current.ply) ? (
+        <p className="text-sm leading-6 text-muted">
+          Bu hamle: {classLabel[current.classification]}. {explainMove(current)} Sonuç puanı:{' '}
+          {formatEval(current.evalAfter)}.
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+function SideButton({
+  label,
+  pressed,
+  onClick,
+}: {
+  label: string;
+  pressed: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={pressed}
+      onClick={onClick}
+      className={[
+        'inline-flex min-h-10 items-center rounded-md border px-3 text-sm',
+        pressed
+          ? 'border-accent bg-[color-mix(in_srgb,var(--accent)_18%,transparent)] text-ink'
+          : 'border-line text-muted hover:border-accent',
+      ].join(' ')}
+    >
+      {label}
+    </button>
+  );
+}

@@ -2,6 +2,7 @@
 
 import { useState, useSyncExternalStore } from 'react';
 import { parsePgn, type ParsedGame, type PgnErrorCode } from '@/lib/pgn/parsePgn';
+import { ImportPanel } from './ImportPanel';
 import { PgnForm } from './PgnForm';
 import { ReviewPanel } from './ReviewPanel';
 import { PGN_STORAGE_KEY, SAMPLE_PGN } from './sampleGame';
@@ -38,6 +39,7 @@ export function Studio() {
   const [error, setError] = useState<PgnErrorCode | null>(null);
   const [ply, setPly] = useState(0);
   const [orientation, setOrientation] = useState<'white' | 'black'>('white');
+  const [reviewKey, setReviewKey] = useState('acilis');
   const view = override ?? stored;
 
   function openPgn(raw: string) {
@@ -50,6 +52,7 @@ export function Studio() {
     setOverride({ draft: raw, game: parsed.game });
     setPly(0);
     setOrientation('white');
+    setReviewKey(`${Date.now()}`);
     writeSavedPgn(raw);
   }
 
@@ -73,7 +76,7 @@ export function Studio() {
           <div>
             <p className="font-display text-3xl leading-none tracking-tight">Neden Kaybettim?</p>
             <p className="mt-2 max-w-xl text-sm leading-6 text-muted">
-              Bir partiyi aç ve hamle hamle gez. Neden kaybettiğin sonraki adımda anlatılacak.
+              Bir partiyi aç. Motor hatalı hamleleri bulur ve kaybın nedenini sade Türkçe yazar.
             </p>
           </div>
           <ThemeToggle />
@@ -84,6 +87,7 @@ export function Studio() {
         {view.game ? (
           <ReviewPanel
             game={view.game}
+            reviewKey={reviewKey}
             ply={ply}
             orientation={orientation}
             onPly={setPly}
@@ -91,22 +95,26 @@ export function Studio() {
             onClose={closeGame}
           />
         ) : (
-          <PgnForm
-            draft={view.draft}
-            error={error}
-            onDraft={(value) => {
-              setOverride({ draft: value, game: null });
-              if (error) setError(null);
-            }}
-            onSubmit={() => openPgn(view.draft)}
-            onSample={() => openPgn(SAMPLE_PGN)}
-          />
+          <>
+            <PgnForm
+              draft={view.draft}
+              error={error}
+              onDraft={(value) => {
+                setOverride({ draft: value, game: null });
+                if (error) setError(null);
+              }}
+              onSubmit={() => openPgn(view.draft)}
+              onSample={() => openPgn(SAMPLE_PGN)}
+            />
+            <ImportPanel onOpen={openPgn} />
+          </>
         )}
       </main>
 
       <footer className="border-t border-line">
         <p className="mx-auto w-full max-w-6xl px-4 py-4 text-sm text-muted sm:px-6">
-          Bu adım yalnız tahtayı gösterir. Stockfish, Maia ve hesap bağlantısı henüz yok.
+          Ücretsiz planda günde 2 inceleme. Puanlar senin tarayıcında, Stockfish ile hesaplanır.
+          Örnek parti gerçek bir oyuncu değildir.
         </p>
       </footer>
     </div>

@@ -1,7 +1,7 @@
 'use client';
 
 import type { Square } from 'chess.js';
-import { Chessboard, type ChessboardOptions } from 'react-chessboard';
+import { Chessboard, type Arrow, type ChessboardOptions } from 'react-chessboard';
 
 type BoardViewProps = {
   fen: string;
@@ -9,13 +9,21 @@ type BoardViewProps = {
   lastFrom: Square | null;
   lastTo: Square | null;
   kingSquare: Square | null;
+  arrows?: Arrow[];
 };
 
 const LAST_FROM = 'rgba(196, 165, 116, 0.45)';
 const LAST_TO = 'rgba(196, 165, 116, 0.78)';
 const CHECK_RING = 'inset 0 0 0 3px #a33b32';
 
-export function BoardView({ fen, orientation, lastFrom, lastTo, kingSquare }: BoardViewProps) {
+export function BoardView({
+  fen,
+  orientation,
+  lastFrom,
+  lastTo,
+  kingSquare,
+  arrows = [],
+}: BoardViewProps) {
   const squareStyles: NonNullable<ChessboardOptions['squareStyles']> = {};
 
   if (lastFrom) squareStyles[lastFrom] = { backgroundColor: LAST_FROM };
@@ -36,6 +44,7 @@ export function BoardView({ fen, orientation, lastFrom, lastTo, kingSquare }: Bo
     showAnimations: true,
     animationDurationInMs: 160,
     showNotation: true,
+    arrows,
     squareStyles,
     darkSquareStyle: { backgroundColor: '#6f5b4b' },
     lightSquareStyle: { backgroundColor: '#e8dfd0' },

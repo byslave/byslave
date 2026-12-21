@@ -1,15 +1,18 @@
 'use client';
 
 import { useEffect, useRef, type RefObject } from 'react';
+import type { MoveClass } from '@/lib/analysis/types';
 import type { ParsedGame } from '@/lib/pgn/parsePgn';
+import { classColor, classLabel } from './labels';
 
 type MoveListProps = {
   game: ParsedGame;
   ply: number;
   onPly: (ply: number) => void;
+  classes?: Map<number, MoveClass>;
 };
 
-export function MoveList({ game, ply, onPly }: MoveListProps) {
+export function MoveList({ game, ply, onPly, classes }: MoveListProps) {
   const activeRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
@@ -52,6 +55,7 @@ export function MoveList({ game, ply, onPly }: MoveListProps) {
                 active={ply === row.white}
                 activeRef={activeRef}
                 onPly={onPly}
+                moveClassName={classes?.get(row.white) ?? null}
               />
               {row.black === null ? (
                 <span />
@@ -62,6 +66,7 @@ export function MoveList({ game, ply, onPly }: MoveListProps) {
                   active={ply === row.black}
                   activeRef={activeRef}
                   onPly={onPly}
+                  moveClassName={classes?.get(row.black) ?? null}
                 />
               )}
             </li>
@@ -78,22 +83,27 @@ function MoveButton({
   active,
   activeRef,
   onPly,
+  moveClassName,
 }: {
   game: ParsedGame;
   ply: number;
   active: boolean;
   activeRef: RefObject<HTMLButtonElement | null>;
   onPly: (ply: number) => void;
+  moveClassName: MoveClass | null;
 }) {
   const move = game.moves[ply - 1];
   if (!move) return null;
+  const label = moveClassName ? classLabel[moveClassName] : null;
 
   return (
     <button
       type="button"
       ref={active ? activeRef : undefined}
       className={moveClass(active)}
+      style={moveClassName ? { color: classColor[moveClassName] } : undefined}
       aria-current={active ? 'step' : undefined}
+      aria-label={label ? `${move.san}, ${label}` : move.san}
       onClick={() => onPly(ply)}
     >
       {move.san}

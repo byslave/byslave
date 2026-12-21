@@ -9,6 +9,8 @@ export type ParsedMove = {
   from: Square;
   to: Square;
   fen: string;
+  /** Present when the move promotes, for example `q`. */
+  promotion?: string;
 };
 
 export type ParsedGame = {
@@ -55,6 +57,7 @@ export function parsePgn(input: string): ParseResult {
     from: move.from,
     to: move.to,
     fen: move.after,
+    ...(move.promotion ? { promotion: move.promotion } : {}),
   }));
 
   return {

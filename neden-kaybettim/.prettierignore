@@ -1,4 +1,6 @@
-node_modules
 .next
-package-lock.json
-coverage
+node_modules
+public/stockfish
+.pglite
+cursor/identity.ts
+cursor/identity.dev.ts

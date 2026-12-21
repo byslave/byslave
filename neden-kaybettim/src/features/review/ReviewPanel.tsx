@@ -1,13 +1,22 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import type { Arrow } from 'react-chessboard';
+import { losingSide } from '@/lib/analysis/report';
+import { formatEval, whiteWinPercent } from '@/lib/analysis/score';
+import type { AnalyzedMove, PositionEval } from '@/lib/analysis/types';
 import { fenAt, kingInCheck, moveAt, type ParsedGame } from '@/lib/pgn/parsePgn';
 import { BoardView } from './BoardView';
 import { playerName, resultLabel, sideLabel } from './copy';
+import { EvalBar } from './EvalBar';
+import { EvalGraph } from './EvalGraph';
+import { Insight } from './Insight';
 import { MoveList } from './MoveList';
+import { useAnalysis } from './useAnalysis';
 
 type ReviewPanelProps = {
   game: ParsedGame;
+  reviewKey: string;
   ply: number;
   orientation: 'white' | 'black';
   onPly: (ply: number) => void;
@@ -15,11 +24,41 @@ type ReviewPanelProps = {
   onClose: () => void;
 };
 
-export function ReviewPanel({ game, ply, orientation, onPly, onFlip, onClose }: ReviewPanelProps) {
+export function ReviewPanel({
+  game,
+  reviewKey,
+  ply,
+  orientation,
+  onPly,
+  onFlip,
+  onClose,
+}: ReviewPanelProps) {
   const total = game.moves.length;
-  const move = moveAt(game, ply);
-  const fen = fenAt(game, ply);
+  const { state, retry, stop } = useAnalysis(game, reviewKey);
+  const analyzed = state.phase === 'running' || state.phase === 'ready' ? state.moves : [];
+  const [focus, setFocus] = useState<'w' | 'b'>(() => losingSide(game.result));
+  const played = analyzed.find((move) => move.ply === ply) ?? null;
+  const decision =
+    played &&
+    played.bestMoveUci &&
+    played.classification !== 'best' &&
+    played.classification !== 'good'
+      ? played
+      : null;
+  const fen = decision ? decision.fenBefore : fenAt(game, ply);
+  const move = decision ? null : moveAt(game, ply);
   const kingSquare = kingInCheck(fen);
+  const arrows: Arrow[] = decision?.bestMoveUci
+    ? [
+        {
+          startSquare: decision.bestMoveUci.slice(0, 2),
+          endSquare: decision.bestMoveUci.slice(2, 4),
+          color: 'rgba(125, 154, 120, 0.95)',
+        },
+      ]
+    : [];
+  const shownEval = decision ? decision.evalBefore : evalAt(analyzed, ply);
+  const whitePercent = shownEval ? whiteWinPercent(shownEval.centipawns, shownEval.mateIn) : null;
   const atStart = ply <= 0;
   const atEnd = ply >= total;
 
@@ -52,20 +91,47 @@ export function ReviewPanel({ game, ply, orientation, onPly, onFlip, onClose }: 
     return () => window.removeEventListener('keydown', onKey);
   }, [onFlip, onPly, ply, total]);
 
-  const announcement = move ? `${sideLabel(move.color)} hamlesi: ${move.san}` : 'Başlangıç konumu';
+  const announcement = decision
+    ? `Karar anı. Motor ${decision.bestMoveSan ?? 'başka bir hamle'} oynardı. Oynanan hamle ${decision.san}.`
+    : move
+      ? `${sideLabel(move.color)} hamlesi: ${move.san}`
+      : 'Başlangıç konumu';
 
   const meta = [game.event, game.site, game.date].filter((part) => part.length > 0);
+  const classes = new Map(analyzed.map((item) => [item.ply, item.classification]));
+  const runningLabel = progressLabel(state);
 
   return (
     <div className="mx-auto grid w-full max-w-6xl gap-6 lg:grid-cols-[minmax(0,640px)_minmax(280px,1fr)]">
       <section className="flex flex-col gap-4" aria-label="Tahta">
-        <BoardView
-          fen={fen}
-          orientation={orientation}
-          lastFrom={move?.from ?? null}
-          lastTo={move?.to ?? null}
-          kingSquare={kingSquare}
-        />
+        <div className="flex items-stretch gap-2">
+          <EvalBar
+            whitePercent={whitePercent}
+            orientation={orientation}
+            caption={
+              shownEval
+                ? `Beyazın puanı ${formatEval(shownEval)}. Kazanma şansı yüzde ${Math.round(whitePercent ?? 50)}.`
+                : 'Puan henüz yok'
+            }
+          />
+          <div className="min-w-0 flex-1">
+            <BoardView
+              fen={fen}
+              orientation={orientation}
+              lastFrom={move?.from ?? null}
+              lastTo={move?.to ?? null}
+              kingSquare={kingSquare}
+              arrows={arrows}
+            />
+          </div>
+        </div>
+        {decision ? (
+          <p className="text-sm leading-6 text-ink" role="status">
+            Yeşil ok, motorun bu konumda oynayacağı hamle
+            {decision.bestMoveSan ? ` (${decision.bestMoveSan})` : ''}. Oynanan hamle {decision.san}
+            . Tahta, kararın verildiği ana döndü.
+          </p>
+        ) : null}
         <div className="flex flex-wrap gap-2" role="group" aria-label="Hamle gezgini">
           <Control label="Başa" disabled={atStart} onClick={() => onPly(0)} />
           <Control label="Önceki" disabled={atStart} onClick={() => onPly(ply - 1)} />
@@ -77,10 +143,14 @@ export function ReviewPanel({ game, ply, orientation, onPly, onFlip, onClose }: 
             onClick={onFlip}
             pressed={orientation === 'black'}
           />
+          {state.phase === 'running' ? (
+            <Control label="Durdur" disabled={false} onClick={stop} />
+          ) : null}
         </div>
+        <EvalGraph moves={analyzed} ply={ply} onPly={onPly} />
         <p className="text-sm leading-6 text-muted">
           Ok tuşları önceki ve sonraki hamleye gider. Home başa, End sona alır. F tahtayı çevirir.
-          Taşlar bu adımda oynatılmaz; yapıştırdığın partiyi izlersin.
+          Hatalı bir hamlede tahta o kararın öncesini ve motorun okunu gösterir.
         </p>
         <p className="sr-only" aria-live="polite">
           {announcement}
@@ -110,7 +180,40 @@ export function ReviewPanel({ game, ply, orientation, onPly, onFlip, onClose }: 
           </p>
         ) : null}
 
-        <MoveList game={game} ply={ply} onPly={onPly} />
+        {state.phase === 'limited' || state.phase === 'error' ? (
+          <div className="border-b border-line px-4 py-3">
+            <p role="alert" className="text-sm leading-6 text-danger">
+              {state.message}
+            </p>
+            {state.phase === 'error' ? (
+              <button
+                type="button"
+                onClick={retry}
+                className="mt-2 inline-flex min-h-10 items-center rounded-md border border-line px-3 text-sm hover:border-accent"
+              >
+                Yeniden dene
+              </button>
+            ) : null}
+          </div>
+        ) : null}
+
+        {analyzed.length > 0 ? (
+          <Insight
+            moves={analyzed}
+            focus={focus}
+            result={game.result}
+            ply={ply}
+            onPly={onPly}
+            onFocus={setFocus}
+            runningLabel={runningLabel}
+          />
+        ) : runningLabel ? (
+          <p className="border-b border-line px-4 py-3 text-sm text-muted" role="status">
+            {runningLabel}
+          </p>
+        ) : null}
+
+        <MoveList game={game} ply={ply} onPly={onPly} classes={classes} />
 
         <div className="border-t border-line px-4 py-3">
           <button
@@ -120,10 +223,40 @@ export function ReviewPanel({ game, ply, orientation, onPly, onFlip, onClose }: 
           >
             Başka parti yapıştır
           </button>
+          <p className="mt-3 text-xs leading-5 text-muted">
+            Puanlar Stockfish 19 Lite ile bu tarayıcıda hesaplanır. Yazılım{' '}
+            <a
+              className="underline decoration-line underline-offset-2 hover:text-ink"
+              href="https://github.com/official-stockfish/Stockfish"
+            >
+              GPL-3.0
+            </a>{' '}
+            lisanslıdır. Küçük hata 10, hata 20, büyük hata 30 kazanma puanının üstündedir.
+          </p>
         </div>
       </section>
     </div>
   );
+}
+
+function progressLabel(state: ReturnType<typeof useAnalysis>['state']): string | null {
+  if (state.phase === 'starting') return 'İnceleme hakkı kontrol ediliyor…';
+  if (state.phase === 'running') return `Motor bakıyor: ${state.done} / ${state.total} konum`;
+  if (state.phase === 'ready' && state.stopped)
+    return 'İnceleme durdu. Şu ana kadarki hatalar duruyor.';
+  if (state.phase === 'ready' && state.remaining !== null) {
+    return state.remaining === 0
+      ? 'İnceleme bitti. Bugünkü ücretsiz hakların doldu.'
+      : `İnceleme bitti. Bugün ${state.remaining} ücretsiz hakkın kaldı.`;
+  }
+  if (state.phase === 'ready') return 'İnceleme bitti.';
+  return null;
+}
+
+function evalAt(moves: AnalyzedMove[], ply: number): PositionEval | null {
+  if (moves.length === 0) return null;
+  if (ply <= 0) return moves[0]?.evalBefore ?? null;
+  return moves.find((move) => move.ply === ply)?.evalAfter ?? null;
 }
 
 function Control({

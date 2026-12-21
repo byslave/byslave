@@ -73,8 +73,8 @@ export function PgnForm({ draft, error, onDraft, onSubmit, onSample }: PgnFormPr
       </div>
 
       <p className="text-sm leading-6 text-muted">
-        Örnek parti gerçek bir oyuncunun oyunu değil. Tahtayı denemen için kısa bir mattır. Hatanın
-        nedeni bu adımda yazılmaz; motor sonraki adımda gelecek.
+        Örnek parti gerçek bir oyuncunun oyunu değil. Kısa bir mattır. Açınca motor, siyahın neden
+        kaybettiğini yazar.
       </p>
     </form>
   );

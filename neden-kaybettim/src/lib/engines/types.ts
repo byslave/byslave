@@ -1,10 +1,10 @@
 /**
- * Contracts for the engines added in later phases.
- * Phase 1 does not construct either engine. The review screen only replays a PGN.
+ * Engine contracts.
  *
- * EvaluationEngine is the objective engine (Stockfish, phase 2).
- * HumanMoveEngine is the human-move model (Maia, phase 3).
- * Both are meant to run inside Web Workers so the page stays responsive.
+ * Stockfish is the EvaluationEngine, running in a Web Worker
+ * (`stockfishEngine.ts`) so the page stays responsive.
+ * HumanMoveEngine is the seam for a human-move model. It is not wired:
+ * a wrong human move is worse than leaving that comparison out.
  */
 
 export type Evaluation = {
