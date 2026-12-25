@@ -54,6 +54,7 @@ export function Studio() {
     setOrientation('white');
     setReviewKey(`${Date.now()}`);
     writeSavedPgn(raw);
+    window.scrollTo(0, 0);
   }
 
   function closeGame() {

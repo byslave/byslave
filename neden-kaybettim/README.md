@@ -7,7 +7,8 @@ Bu klasör, deponun kökündeki PULSE uygulamasından ayrıdır. PULSE’un komu
 ## Ne var?
 
 - PGN yapıştırma ve geçersiz metin için Türkçe hata
-- Lichess ve Chess.com’dan son herkese açık oyunları getirme
+- Chess.com kullanıcı adını ekleyip herkese açık son oyunlardan birini seçme. Şifre istenmez. Chess.com ile giriş, Chess.com uygulamayı onaylayınca eklenebilir
+- Lichess kullanıcı adıyla son herkese açık oyunları getirme
 - Tahta, hamle listesi, puan çubuğu, puan grafiği
 - PGN dosyası yükleme
 - Stockfish ile hamle sınıfları: en iyi, iyi, küçük hata, hata, büyük hata
@@ -39,7 +40,7 @@ Yerelde veritabanı, klasördeki `.pglite` dosyasıdır. Yayınlanmış uygulama
 3. **Siyahı incele / Beyazı incele** motoru yeniden çalıştırmaz.
 4. Hamle listesinde renk, sınıfı gösterir. Grafikteki bir çubuğa basınca tahta o ana gider.
 5. **Başka parti yapıştır** ile forma dön. **PGN dosyası seç** ile bir `.pgn` dosyası aç. Kutuya `merhaba` yazınca Türkçe bir hata görmelisin.
-6. Lichess veya Chess.com kutusuna kullanıcı adı yaz. Liste gelince bir oyuna bas.
+6. **Chess.com hesabını ekle** bölümüne kullanıcı adını yaz. Liste gelince bir oyuna bas. Sayfayı yenileyince aynı hesap durur. Lichess için ayrı kutuyu kullan.
 7. Aynı gün üçüncü incelemede “Bugün 2 ücretsiz inceleme hakkın doldu.” yazısı çıkar. Tahtayı yine gezebilirsin; motor çalışmaz.
 
 ## Kalite

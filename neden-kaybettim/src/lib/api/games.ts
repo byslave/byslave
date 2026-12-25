@@ -8,6 +8,7 @@ export type ImportedGame = {
   date: string;
   speed: string;
   pgn: string;
+  outcome?: 'win' | 'loss' | 'draw';
 };
 
 const lichessPlayer = z.object({
@@ -48,6 +49,35 @@ const chessComGame = z.object({
 export const chessComArchives = z.object({
   archives: z.array(z.string().url()),
 });
+
+export const chessComProfile = z.object({
+  username: z.string().min(1),
+});
+
+const CHESSCOM_ARCHIVE =
+  /^https:\/\/api\.chess\.com\/pub\/player\/([^/]+)\/games\/(\d{4})\/(\d{2})$/;
+
+/** Only Chess.com's own monthly archive URLs may be fetched. */
+export function chessComArchiveUrl(username: string, url: string): string {
+  const match = CHESSCOM_ARCHIVE.exec(url);
+  if (!match || match[1]?.toLowerCase() !== username.toLowerCase()) {
+    throw new ImportError('Chess.com oyun arşivi okunamadı.', 502);
+  }
+  return url;
+}
+
+export function withChessComOutcome(games: ImportedGame[], username: string): ImportedGame[] {
+  const key = username.toLowerCase();
+  return games.map((game) => {
+    const youAreWhite = game.white.toLowerCase() === key;
+    const youAreBlack = game.black.toLowerCase() === key;
+    if (!youAreWhite && !youAreBlack) return game;
+    if (game.result === '1/2-1/2') return { ...game, outcome: 'draw' };
+    if (game.result === '1-0') return { ...game, outcome: youAreWhite ? 'win' : 'loss' };
+    if (game.result === '0-1') return { ...game, outcome: youAreBlack ? 'win' : 'loss' };
+    return game;
+  });
+}
 
 export const chessComMonth = z.object({
   games: z.array(chessComGame),

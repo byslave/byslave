@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { parseChessComMonth, parseLichessNdjson } from './games';
+import {
+  chessComArchiveUrl,
+  parseChessComMonth,
+  parseLichessNdjson,
+  withChessComOutcome,
+} from './games';
 
 describe('import parsers', () => {
   it('keeps standard Lichess games and skips a broken line', () => {
@@ -51,5 +56,32 @@ describe('import parsers', () => {
     });
     expect(games.map((game) => game.id)).toEqual(['10']);
     expect(games[0]?.result).toBe('1-0');
+  });
+
+  it('accepts only that player’s Chess.com archive URL', () => {
+    expect(
+      chessComArchiveUrl('Hikaru', 'https://api.chess.com/pub/player/hikaru/games/2026/12'),
+    ).toBe('https://api.chess.com/pub/player/hikaru/games/2026/12');
+    expect(() =>
+      chessComArchiveUrl('hikaru', 'https://example.com/pub/player/hikaru/games/2026/12'),
+    ).toThrow(/arşivi/);
+  });
+
+  it('marks the result from the connected player’s side', () => {
+    const games = withChessComOutcome(
+      [
+        {
+          id: '10',
+          white: 'Ada',
+          black: 'Can',
+          result: '0-1',
+          date: '',
+          speed: 'blitz',
+          pgn: '1. e4',
+        },
+      ],
+      'ada',
+    );
+    expect(games[0]?.outcome).toBe('loss');
   });
 });
