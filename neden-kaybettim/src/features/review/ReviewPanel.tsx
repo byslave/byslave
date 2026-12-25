@@ -13,6 +13,8 @@ import { EvalGraph } from './EvalGraph';
 import { Insight } from './Insight';
 import { MoveList } from './MoveList';
 import { useAnalysis } from './useAnalysis';
+import { useMaia } from './useMaia';
+import type { MaiaRating } from '@/lib/engines/maia/maiaEngine';
 
 type ReviewPanelProps = {
   game: ParsedGame;
@@ -37,6 +39,8 @@ export function ReviewPanel({
   const { state, retry, stop } = useAnalysis(game, reviewKey);
   const analyzed = state.phase === 'running' || state.phase === 'ready' ? state.moves : [];
   const [focus, setFocus] = useState<'w' | 'b'>(() => losingSide(game.result));
+  const [rating, setRating] = useState<MaiaRating>(1500);
+  const maia = useMaia(game, analyzed, focus, rating, state.phase === 'ready');
   const played = analyzed.find((move) => move.ply === ply) ?? null;
   const decision =
     played &&
@@ -203,8 +207,11 @@ export function ReviewPanel({
             focus={focus}
             result={game.result}
             ply={ply}
+            rating={rating}
+            maia={maia}
             onPly={onPly}
             onFocus={setFocus}
+            onRating={setRating}
             runningLabel={runningLabel}
           />
         ) : runningLabel ? (
@@ -231,7 +238,8 @@ export function ReviewPanel({
             >
               GPL-3.0
             </a>{' '}
-            lisanslıdır. Küçük hata 10, hata 20, büyük hata 30 kazanma puanının üstündedir.
+            lisanslıdır. İnsan hamlesi Maia modellerinden gelir (CSSLab, GPL-3.0). Küçük hata 10,
+            hata 20, büyük hata 30 kazanma puanının üstündedir.
           </p>
         </div>
       </section>

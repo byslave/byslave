@@ -14,6 +14,7 @@ const eslintConfig = defineConfig([
     'next-env.d.ts',
     'coverage/**',
     'public/stockfish/**',
+    'public/ort/**',
     '.pglite/**',
   ]),
 ]);

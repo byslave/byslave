@@ -9,12 +9,14 @@ Bu klasör, deponun kökündeki PULSE uygulamasından ayrıdır. PULSE’un komu
 - PGN yapıştırma ve geçersiz metin için Türkçe hata
 - Lichess ve Chess.com’dan son herkese açık oyunları getirme
 - Tahta, hamle listesi, puan çubuğu, puan grafiği
+- PGN dosyası yükleme
 - Stockfish ile hamle sınıfları: en iyi, iyi, küçük hata, hata, büyük hata
+- Seçilen seviyede Maia karşılaştırması. Maia da aynı hatayı oynuyorsa bu, o seviyede sık görülen bir hata olarak yazılır
 - Kaybeden taraf için en fazla 5 kritik an ve şablon Türkçe açıklama
 - Günde 2 ücretsiz inceleme. `players.plan` alanı `free` veya `paid`. Ücretli planda sınır yok; ödeme ekranı yok
 - Koyu ve aydınlık görünüm
 
-Yok: çok oyunluk zayıf yön raporu, antrenman, pano, gerçek bir dil modeli, Maia karşılaştırması.
+Yok: çok oyunluk zayıf yön raporu, antrenman, pano, gerçek bir dil modeli.
 
 ## Çalıştırma
 
@@ -33,11 +35,12 @@ Yerelde veritabanı, klasördeki `.pglite` dosyasıdır. Yayınlanmış uygulama
 ## Deneme
 
 1. **Örnek partiyi aç**. Bu gerçek bir oyuncu değil; kısa bir mattır. Motor bitince sağda siyahın büyük hatası görünür. Yeşil ok, motorun o anda oynayacağı hamledir.
-2. **Siyahı incele / Beyazı incele** motoru yeniden çalıştırmaz.
-3. Hamle listesinde renk, sınıfı gösterir. Grafikteki bir çubuğa basınca tahta o ana gider.
-4. **Başka parti yapıştır** ile forma dön. Kutuya `merhaba` yaz. Türkçe bir hata görmelisin.
-5. Lichess veya Chess.com kutusuna kullanıcı adı yaz. Liste gelince bir oyuna bas.
-6. Aynı gün üçüncü incelemede “Bugün 2 ücretsiz inceleme hakkın doldu.” yazısı çıkar. Tahtayı yine gezebilirsin; motor çalışmaz.
+2. Seviye kutusundan bir puan seç. Biraz sonra “Maia … oynardı” cümlesi gelir. Seviyeyi değiştirmek günlük hakkı yeniden düşürmez.
+3. **Siyahı incele / Beyazı incele** motoru yeniden çalıştırmaz.
+4. Hamle listesinde renk, sınıfı gösterir. Grafikteki bir çubuğa basınca tahta o ana gider.
+5. **Başka parti yapıştır** ile forma dön. **PGN dosyası seç** ile bir `.pgn` dosyası aç. Kutuya `merhaba` yazınca Türkçe bir hata görmelisin.
+6. Lichess veya Chess.com kutusuna kullanıcı adı yaz. Liste gelince bir oyuna bas.
+7. Aynı gün üçüncü incelemede “Bugün 2 ücretsiz inceleme hakkın doldu.” yazısı çıkar. Tahtayı yine gezebilirsin; motor çalışmaz.
 
 ## Kalite
 
@@ -50,11 +53,11 @@ npm test
 ## Mimari
 
 ```
-src/app                 sayfa ve API (inceleme hakkı, Lichess, Chess.com)
+src/app                 sayfa ve API (inceleme hakkı, Lichess, Chess.com, Maia modeli)
 src/features/review     tahta, açıklama, içe aktarma
 src/lib/pgn             PGN okuma (chess.js)
 src/lib/analysis        puan eğrisi, sınıf, Türkçe şablon
-src/lib/engines         Stockfish worker ve UCI ayrıştırma
+src/lib/engines         Stockfish ve Maia worker’ları
 src/lib/quota           İstanbul günü ve günlük hak
 src/lib/api             dış yanıtların Zod şeması
 migrations              players ve review_usage
@@ -72,17 +75,19 @@ Lichess ve Chess.com istekleri sunucudan, teker teker gider. 429 olursa kullanı
 
 ## Lisanslar
 
-| Parça            | Sürüm  | Lisans       |
-| ---------------- | ------ | ------------ |
-| Next.js          | 16.5.3 | MIT          |
-| React            | 19.3.1 | MIT          |
-| chess.js         | 1.4.0  | BSD-2-Clause |
-| react-chessboard | 5.12.4 | MIT          |
-| Tailwind CSS     | 4.3.3  | MIT          |
-| Stockfish        | 19     | GPL-3.0      |
-| stockfish.js     | 19.0.2 | GPL-3.0      |
-| Zod              | 4      | MIT          |
-| pg               | 8      | MIT          |
-| PGlite           | 0.6    | Apache-2.0   |
+| Parça            | Sürüm     | Lisans       |
+| ---------------- | --------- | ------------ |
+| Next.js          | 16.5.3    | MIT          |
+| React            | 19.3.1    | MIT          |
+| chess.js         | 1.4.0     | BSD-2-Clause |
+| react-chessboard | 5.12.4    | MIT          |
+| Tailwind CSS     | 4.3.3     | MIT          |
+| Stockfish        | 19        | GPL-3.0      |
+| stockfish.js     | 19.0.2    | GPL-3.0      |
+| Maia modelleri   | 1100–1900 | GPL-3.0      |
+| ONNX Runtime Web | 1.31      | MIT          |
+| Zod              | 4         | MIT          |
+| pg               | 8         | MIT          |
+| PGlite           | 0.6       | Apache-2.0   |
 
-Stockfish kaynak kodu: https://github.com/official-stockfish/Stockfish. Lite ikili `public/stockfish` altındadır; tam ağ (büyük wasm) depoya konmaz. Maia modelleri GPL-3.0’dır ve bu sürümde yoktur. Chess.com ile bir bağ yoktur. Bu tablo hukuk danışmanlığı değildir.
+Stockfish kaynak kodu: https://github.com/official-stockfish/Stockfish. Lite ikili `public/stockfish` altındadır; tam ağ (büyük wasm) depoya konmaz. Maia ağırlıkları CSSLab’indir, GPL-3.0’dır ve tarayıcı seçilen seviyeyi `/api/maia` üzerinden alır; modeller depoya konmaz. Başlangıç konumunda Maia-1500 sırası `e2e4`, `d2d4`, `c2c4` olarak doğrulandı. Chess.com ile bir bağ yoktur. Bu tablo hukuk danışmanlığı değildir.

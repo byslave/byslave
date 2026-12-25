@@ -3,8 +3,8 @@
  *
  * Stockfish is the EvaluationEngine, running in a Web Worker
  * (`stockfishEngine.ts`) so the page stays responsive.
- * HumanMoveEngine is the seam for a human-move model. It is not wired:
- * a wrong human move is worse than leaving that comparison out.
+ * HumanMoveEngine is Maia. The browser loads one rating model at a time
+ * and only asks it about the critical mistakes.
  */
 
 export type Evaluation = {

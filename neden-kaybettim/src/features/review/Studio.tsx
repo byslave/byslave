@@ -105,6 +105,8 @@ export function Studio() {
               }}
               onSubmit={() => openPgn(view.draft)}
               onSample={() => openPgn(SAMPLE_PGN)}
+              onFile={(text) => openPgn(text)}
+            onTooLong={() => setError('too-long')}
             />
             <ImportPanel onOpen={openPgn} />
           </>
@@ -113,8 +115,8 @@ export function Studio() {
 
       <footer className="border-t border-line">
         <p className="mx-auto w-full max-w-6xl px-4 py-4 text-sm text-muted sm:px-6">
-          Ücretsiz planda günde 2 inceleme. Puanlar senin tarayıcında, Stockfish ile hesaplanır.
-          Örnek parti gerçek bir oyuncu değildir.
+          Ücretsiz planda günde 2 inceleme. Puanlar Stockfish ile, seviye karşılaştırması Maia ile
+          senin tarayıcında yapılır. Örnek parti gerçek bir oyuncu değildir.
         </p>
       </footer>
     </div>

@@ -1,19 +1,35 @@
 import { explainMoments, explainMove, pickCritical } from '@/lib/analysis/report';
 import { formatEval } from '@/lib/analysis/score';
 import type { AnalyzedMove } from '@/lib/analysis/types';
+import type { MaiaRating } from '@/lib/engines/maia/maiaEngine';
 import { classColor, classLabel } from './labels';
+import type { MaiaNote, MaiaState } from './useMaia';
 
 type InsightProps = {
   moves: AnalyzedMove[];
   focus: 'w' | 'b';
   result: string;
   ply: number;
+  rating: MaiaRating;
+  maia: MaiaState;
   onPly: (ply: number) => void;
   onFocus: (side: 'w' | 'b') => void;
+  onRating: (rating: MaiaRating) => void;
   runningLabel: string | null;
 };
 
-export function Insight({ moves, focus, result, ply, onPly, onFocus, runningLabel }: InsightProps) {
+export function Insight({
+  moves,
+  focus,
+  result,
+  ply,
+  rating,
+  maia,
+  onPly,
+  onFocus,
+  onRating,
+  runningLabel,
+}: InsightProps) {
   const moments = pickCritical(moves, focus);
   const explanation = explainMoments(moments, { side: focus, result });
   const current = moves.find((move) => move.ply === ply) ?? null;
@@ -24,6 +40,30 @@ export function Insight({ moves, focus, result, ply, onPly, onFocus, runningLabe
         <SideButton label="Beyazı incele" pressed={focus === 'w'} onClick={() => onFocus('w')} />
         <SideButton label="Siyahı incele" pressed={focus === 'b'} onClick={() => onFocus('b')} />
       </div>
+      <label className="flex items-center gap-2 text-sm text-muted">
+        Seviyen
+        <select
+          value={rating}
+          onChange={(event) => onRating(Number(event.target.value) as MaiaRating)}
+          className="min-h-10 rounded-md border border-line bg-sunken px-2 text-ink"
+        >
+          {[1100, 1200, 1300, 1400, 1500, 1600, 1700, 1800, 1900].map((value) => (
+            <option key={value} value={value}>
+              {value}
+            </option>
+          ))}
+        </select>
+      </label>
+      {maia.phase === 'loading' ? (
+        <p className="text-sm text-muted" role="status">
+          Bu seviyedeki oyuncunun hamlesine bakılıyor…
+        </p>
+      ) : null}
+      {maia.phase === 'error' ? (
+        <p className="text-sm text-muted" role="status">
+          {maia.message}
+        </p>
+      ) : null}
       {runningLabel ? (
         <p className="text-sm text-muted" role="status">
           {runningLabel}
@@ -55,6 +95,9 @@ export function Insight({ moves, focus, result, ply, onPly, onFocus, runningLabe
                   </span>
                   <span className="mt-1 block text-sm leading-6 text-muted">
                     {explanation.moments.find((item) => item.ply === moment.ply)?.text}
+                    {maia.phase === 'ready'
+                      ? maiaSentence(moment, maia.notes.get(moment.ply), rating)
+                      : ''}
                   </span>
                 </span>
               </button>
@@ -70,6 +113,15 @@ export function Insight({ moves, focus, result, ply, onPly, onFocus, runningLabe
       ) : null}
     </div>
   );
+}
+
+function maiaSentence(move: AnalyzedMove, note: MaiaNote | undefined, rating: MaiaRating): string {
+  if (!note) return '';
+  const share = Math.round(note.probability * 100);
+  if (note.uci === move.uci) {
+    return ` ${rating} seviyesinde Maia da ${note.san} oynardı (%${share}). Bu, o seviyede sık görülen bir hata.`;
+  }
+  return ` ${rating} seviyesinde Maia ${note.san} oynardı (%${share}).`;
 }
 
 function SideButton({

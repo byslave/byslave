@@ -9,9 +9,19 @@ type PgnFormProps = {
   onDraft: (value: string) => void;
   onSubmit: () => void;
   onSample: () => void;
+  onFile: (text: string) => void;
+  onTooLong: () => void;
 };
 
-export function PgnForm({ draft, error, onDraft, onSubmit, onSample }: PgnFormProps) {
+export function PgnForm({
+  draft,
+  error,
+  onDraft,
+  onSubmit,
+  onSample,
+  onFile,
+  onTooLong,
+}: PgnFormProps) {
   return (
     <form
       className="mx-auto flex w-full max-w-3xl flex-col gap-4"
@@ -70,6 +80,25 @@ export function PgnForm({ draft, error, onDraft, onSubmit, onSample }: PgnFormPr
         >
           Örnek partiyi aç
         </button>
+        <label className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-md border border-line bg-raised px-4 text-sm font-medium text-ink hover:border-accent focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent">
+          PGN dosyası seç
+          <input
+            type="file"
+            accept=".pgn,text/plain"
+            className="sr-only"
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              if (!file) return;
+              if (file.size > 500_000) {
+                onTooLong();
+                event.target.value = '';
+                return;
+              }
+              void file.text().then(onFile);
+              event.target.value = '';
+            }}
+          />
+        </label>
       </div>
 
       <p className="text-sm leading-6 text-muted">
