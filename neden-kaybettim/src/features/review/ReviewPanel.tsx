@@ -106,86 +106,106 @@ export function ReviewPanel({
   const runningLabel = progressLabel(state);
 
   return (
-    <div className="mx-auto grid w-full max-w-6xl gap-6 lg:grid-cols-[minmax(0,640px)_minmax(280px,1fr)]">
-      <section className="flex flex-col gap-4" aria-label="Tahta">
-        <div className="flex items-stretch gap-2">
-          <EvalBar
-            whitePercent={whitePercent}
-            orientation={orientation}
-            caption={
-              shownEval
-                ? `Beyazın puanı ${formatEval(shownEval)}. Kazanma şansı yüzde ${Math.round(whitePercent ?? 50)}.`
-                : 'Puan henüz yok'
-            }
-          />
-          <div className="min-w-0 flex-1">
-            <BoardView
-              fen={fen}
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-4 lg:grid lg:h-[calc(100dvh-6.5rem)] lg:grid-cols-[minmax(0,1fr)_minmax(300px,400px)] lg:grid-rows-[auto_minmax(0,1fr)] lg:gap-6">
+      <section
+        className="contents lg:col-start-1 lg:row-span-2 lg:flex lg:h-full lg:min-h-0 lg:flex-col lg:gap-3 lg:overflow-hidden"
+        aria-label="Tahta"
+      >
+        <div className="sticky top-0 z-10 flex flex-col gap-3 bg-bg pb-2 lg:static lg:bg-transparent lg:pb-0">
+          <div className="flex items-stretch gap-2">
+            <EvalBar
+              whitePercent={whitePercent}
               orientation={orientation}
-              lastFrom={move?.from ?? null}
-              lastTo={move?.to ?? null}
-              kingSquare={kingSquare}
-              arrows={arrows}
+              caption={
+                shownEval
+                  ? `Beyazın puanı ${formatEval(shownEval)}. Kazanma şansı yüzde ${Math.round(whitePercent ?? 50)}.`
+                  : 'Puan henüz yok'
+              }
             />
+            <div className="min-w-0 flex-1">
+              <BoardView
+                fen={fen}
+                orientation={orientation}
+                lastFrom={move?.from ?? null}
+                lastTo={move?.to ?? null}
+                kingSquare={kingSquare}
+                arrows={arrows}
+              />
+            </div>
           </div>
-        </div>
-        {decision ? (
-          <p className="text-sm leading-6 text-ink" role="status">
-            Yeşil ok, motorun bu konumda oynayacağı hamle
-            {decision.bestMoveSan ? ` (${decision.bestMoveSan})` : ''}. Oynanan hamle {decision.san}
-            . Tahta, kararın verildiği ana döndü.
-          </p>
-        ) : null}
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Hamle gezgini">
-          <Control label="Başa" disabled={atStart} onClick={() => onPly(0)} />
-          <Control label="Önceki" disabled={atStart} onClick={() => onPly(ply - 1)} />
-          <Control label="Sonraki" disabled={atEnd} onClick={() => onPly(ply + 1)} />
-          <Control label="Sona" disabled={atEnd} onClick={() => onPly(total)} />
-          <Control
-            label={orientation === 'white' ? 'Siyahın gözünden' : 'Beyazın gözünden'}
-            disabled={false}
-            onClick={onFlip}
-            pressed={orientation === 'black'}
-          />
-          {state.phase === 'running' ? (
-            <Control label="Durdur" disabled={false} onClick={stop} />
+          {decision ? (
+            <p className="text-sm leading-6 text-ink" role="status">
+              Yeşil ok, motorun bu konumda oynayacağı hamle
+              {decision.bestMoveSan ? ` (${decision.bestMoveSan})` : ''}. Oynanan hamle{' '}
+              {decision.san}. Tahta, kararın verildiği ana döndü.
+            </p>
           ) : null}
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Hamle gezgini">
+            <Control label="Başa" disabled={atStart} onClick={() => onPly(0)} />
+            <Control label="Önceki" disabled={atStart} onClick={() => onPly(ply - 1)} />
+            <Control label="Sonraki" disabled={atEnd} onClick={() => onPly(ply + 1)} />
+            <Control label="Sona" disabled={atEnd} onClick={() => onPly(total)} />
+            <Control
+              label={orientation === 'white' ? 'Siyahın gözünden' : 'Beyazın gözünden'}
+              disabled={false}
+              onClick={onFlip}
+              pressed={orientation === 'black'}
+            />
+            {state.phase === 'running' ? (
+              <Control label="Durdur" disabled={false} onClick={stop} />
+            ) : null}
+            <p className="inline-flex min-h-11 items-center px-1 text-sm text-muted">
+              {ply} / {total}
+            </p>
+          </div>
+          <p className="hidden text-sm leading-6 text-muted lg:block">
+            Ok tuşları hamleyi değiştirir. F tahtayı çevirir. Hatalı hamlede tahta karar anına
+            döner.
+          </p>
         </div>
-        <EvalGraph moves={analyzed} ply={ply} onPly={onPly} />
-        <p className="text-sm leading-6 text-muted">
-          Ok tuşları önceki ve sonraki hamleye gider. Home başa, End sona alır. F tahtayı çevirir.
-          Hatalı bir hamlede tahta o kararın öncesini ve motorun okunu gösterir.
-        </p>
         <p className="sr-only" aria-live="polite">
           {announcement}
         </p>
       </section>
 
-      <section className="flex min-h-[28rem] flex-col overflow-hidden rounded-md border border-line bg-raised lg:min-h-[36rem]">
-        <div className="flex items-start justify-between gap-3 border-b border-line px-4 py-4">
+      <section className="flex max-h-[70dvh] min-h-0 flex-col overflow-y-auto overscroll-contain rounded-md border border-line bg-raised lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:h-full lg:max-h-none">
+        <div className="flex shrink-0 items-start justify-between gap-3 border-b border-line px-4 py-3">
           <div className="min-w-0">
-            <p className="text-xs uppercase tracking-wide text-muted">Beyaz</p>
-            <p className="truncate text-base font-medium">{playerName(game.white, 'white')}</p>
-            <p className="mt-3 text-xs uppercase tracking-wide text-muted">Siyah</p>
-            <p className="truncate text-base font-medium">{playerName(game.black, 'black')}</p>
+            <p className="truncate text-sm font-medium">
+              {playerName(game.white, 'white')}
+              <span className="font-normal text-muted"> · </span>
+              {playerName(game.black, 'black')}
+            </p>
             {meta.length > 0 ? (
-              <p className="mt-3 truncate text-sm text-muted">{meta.join(' · ')}</p>
+              <p className="mt-1 truncate text-xs text-muted">{meta.join(' · ')}</p>
             ) : null}
           </div>
-          <p className="shrink-0 text-right">
-            <span className="block font-display text-2xl leading-none">{game.result}</span>
-            <span className="mt-1 block text-sm text-muted">{resultLabel(game.result)}</span>
-          </p>
+          <div className="flex shrink-0 flex-col items-end gap-2">
+            <p className="text-right">
+              <span className="block font-display text-xl leading-none">{game.result}</span>
+              <span className="mt-1 block text-xs text-muted">{resultLabel(game.result)}</span>
+            </p>
+            <button
+              type="button"
+              onClick={onClose}
+              className="inline-flex min-h-9 items-center rounded-md border border-line px-2 text-xs text-ink hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            >
+              Başka parti yapıştır
+            </button>
+          </div>
         </div>
 
         {game.extraGamesOmitted ? (
-          <p className="border-b border-line px-4 py-3 text-sm leading-6 text-muted" role="status">
+          <p
+            className="shrink-0 border-b border-line px-4 py-3 text-sm leading-6 text-muted"
+            role="status"
+          >
             Birden fazla parti yapıştırdın. Şimdilik yalnız ilkini açtım.
           </p>
         ) : null}
 
         {state.phase === 'limited' || state.phase === 'error' ? (
-          <div className="border-b border-line px-4 py-3">
+          <div className="shrink-0 border-b border-line px-4 py-3">
             <p role="alert" className="text-sm leading-6 text-danger">
               {state.message}
             </p>
@@ -215,33 +235,28 @@ export function ReviewPanel({
             runningLabel={runningLabel}
           />
         ) : runningLabel ? (
-          <p className="border-b border-line px-4 py-3 text-sm text-muted" role="status">
+          <p className="shrink-0 border-b border-line px-4 py-3 text-sm text-muted" role="status">
             {runningLabel}
           </p>
         ) : null}
 
         <MoveList game={game} ply={ply} onPly={onPly} classes={classes} />
 
-        <div className="border-t border-line px-4 py-3">
-          <button
-            type="button"
-            onClick={onClose}
-            className="inline-flex min-h-11 items-center rounded-md border border-line px-3 text-sm text-ink hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        {analyzed.length > 0 ? (
+          <div className="shrink-0 border-t border-line px-3 py-2">
+            <EvalGraph moves={analyzed} ply={ply} onPly={onPly} />
+          </div>
+        ) : null}
+
+        <p className="shrink-0 border-t border-line px-4 py-2 text-xs leading-5 text-muted">
+          <a
+            className="underline decoration-line underline-offset-2 hover:text-ink"
+            href="https://github.com/official-stockfish/Stockfish"
           >
-            Başka parti yapıştır
-          </button>
-          <p className="mt-3 text-xs leading-5 text-muted">
-            Puanlar Stockfish 19 Lite ile bu tarayıcıda hesaplanır. Yazılım{' '}
-            <a
-              className="underline decoration-line underline-offset-2 hover:text-ink"
-              href="https://github.com/official-stockfish/Stockfish"
-            >
-              GPL-3.0
-            </a>{' '}
-            lisanslıdır. İnsan hamlesi Maia modellerinden gelir (CSSLab, GPL-3.0). Küçük hata 10,
-            hata 20, büyük hata 30 kazanma puanının üstündedir.
-          </p>
-        </div>
+            Stockfish
+          </a>{' '}
+          ve Maia, GPL-3.0. Küçük hata 10, hata 20, büyük hata 30.
+        </p>
       </section>
     </div>
   );

@@ -23,9 +23,9 @@ export function EvalGraph({ moves, ply, onPly }: EvalGraphProps) {
   ];
 
   return (
-    <div className="rounded-md border border-line bg-sunken px-3 py-3">
+    <div className="rounded-md bg-sunken px-3 py-3">
       <p className="mb-2 text-xs uppercase tracking-wide text-muted">Beyazın kazanma şansı</p>
-      <div className="flex h-16 items-stretch gap-px" role="group" aria-label="Puan grafiği">
+      <div className="flex h-12 items-stretch gap-px" role="group" aria-label="Puan grafiği">
         {points.map((point) => (
           <button
             key={point.ply}

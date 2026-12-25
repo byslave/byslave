@@ -35,7 +35,7 @@ export function Insight({
   const current = moves.find((move) => move.ply === ply) ?? null;
 
   return (
-    <div className="flex flex-col gap-3 border-b border-line px-4 py-4">
+    <div className="flex max-h-[min(56dvh,26rem)] shrink-0 flex-col gap-2 overflow-y-auto overscroll-contain border-b border-line px-4 py-3">
       <div className="flex flex-wrap gap-2" role="group" aria-label="Hangi taraf incelensin">
         <SideButton label="Beyazı incele" pressed={focus === 'w'} onClick={() => onFocus('w')} />
         <SideButton label="Siyahı incele" pressed={focus === 'b'} onClick={() => onFocus('b')} />

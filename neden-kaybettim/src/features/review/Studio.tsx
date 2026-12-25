@@ -73,18 +73,38 @@ export function Studio() {
         İçeriğe geç
       </a>
       <header className="border-b border-line">
-        <div className="mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+        <div
+          className={[
+            'mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 sm:flex-row sm:items-center sm:justify-between sm:px-6',
+            view.game ? 'py-3' : 'py-5',
+          ].join(' ')}
+        >
           <div>
-            <p className="font-display text-3xl leading-none tracking-tight">Neden Kaybettim?</p>
-            <p className="mt-2 max-w-xl text-sm leading-6 text-muted">
-              Bir partiyi aç. Motor hatalı hamleleri bulur ve kaybın nedenini sade Türkçe yazar.
+            <p
+              className={[
+                'font-display leading-none tracking-tight',
+                view.game ? 'text-2xl' : 'text-3xl',
+              ].join(' ')}
+            >
+              Neden Kaybettim?
             </p>
+            {view.game ? null : (
+              <p className="mt-2 max-w-xl text-sm leading-6 text-muted">
+                Bir partiyi aç. Motor hatalı hamleleri bulur ve kaybın nedenini sade Türkçe yazar.
+              </p>
+            )}
           </div>
           <ThemeToggle />
         </div>
       </header>
 
-      <main id="icerik" className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6">
+      <main
+        id="icerik"
+        className={[
+          'mx-auto w-full max-w-6xl flex-1 px-4 sm:px-6',
+          view.game ? 'py-3' : 'py-6',
+        ].join(' ')}
+      >
         {view.game ? (
           <ReviewPanel
             game={view.game}
@@ -107,14 +127,14 @@ export function Studio() {
               onSubmit={() => openPgn(view.draft)}
               onSample={() => openPgn(SAMPLE_PGN)}
               onFile={(text) => openPgn(text)}
-            onTooLong={() => setError('too-long')}
+              onTooLong={() => setError('too-long')}
             />
             <ImportPanel onOpen={openPgn} />
           </>
         )}
       </main>
 
-      <footer className="border-t border-line">
+      <footer className={view.game ? 'hidden' : 'border-t border-line'}>
         <p className="mx-auto w-full max-w-6xl px-4 py-4 text-sm text-muted sm:px-6">
           Ücretsiz planda günde 2 inceleme. Puanlar Stockfish ile, seviye karşılaştırması Maia ile
           senin tarayıcında yapılır. Örnek parti gerçek bir oyuncu değildir.

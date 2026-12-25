@@ -16,7 +16,14 @@ export function MoveList({ game, ply, onPly, classes }: MoveListProps) {
   const activeRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
-    activeRef.current?.scrollIntoView({ block: 'nearest' });
+    const active = activeRef.current;
+    if (!active) return;
+    const scroller = nearestScroller(active);
+    if (!scroller) return;
+    const frame = scroller.getBoundingClientRect();
+    const box = active.getBoundingClientRect();
+    if (box.top < frame.top) scroller.scrollTop -= frame.top - box.top + 8;
+    else if (box.bottom > frame.bottom) scroller.scrollTop += box.bottom - frame.bottom + 8;
   }, [ply]);
 
   const rows: { number: number; white: number; black: number | null }[] = [];
@@ -29,7 +36,7 @@ export function MoveList({ game, ply, onPly, classes }: MoveListProps) {
   }
 
   return (
-    <nav className="min-h-0 flex-1 overflow-y-auto" aria-label="Hamle listesi">
+    <nav className="min-h-24 flex-1 overflow-y-auto overscroll-contain" aria-label="Hamle listesi">
       <div className="sticky top-0 grid grid-cols-[2.5rem_1fr_1fr] gap-1 border-b border-line bg-raised px-3 py-2 text-xs uppercase tracking-wide text-muted">
         <span>#</span>
         <span>Beyaz</span>
@@ -109,6 +116,21 @@ function MoveButton({
       {move.san}
     </button>
   );
+}
+
+function nearestScroller(node: HTMLElement): HTMLElement | null {
+  let current = node.parentElement;
+  while (current) {
+    const overflow = getComputedStyle(current).overflowY;
+    if (
+      (overflow === 'auto' || overflow === 'scroll') &&
+      current.scrollHeight > current.clientHeight + 1
+    ) {
+      return current;
+    }
+    current = current.parentElement;
+  }
+  return null;
 }
 
 function moveClass(active: boolean): string {
