@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import type { Arrow } from 'react-chessboard';
 import { losingSide } from '@/lib/analysis/report';
 import { formatEval, whiteWinPercent } from '@/lib/analysis/score';
@@ -14,7 +14,7 @@ import { Insight } from './Insight';
 import { MoveList } from './MoveList';
 import { useAnalysis } from './useAnalysis';
 import { useMaia } from './useMaia';
-import type { MaiaRating } from '@/lib/engines/maia/maiaEngine';
+import { readRating, serverRating, subscribeRating, writeRating } from './ratingStore';
 
 type ReviewPanelProps = {
   game: ParsedGame;
@@ -39,7 +39,7 @@ export function ReviewPanel({
   const { state, retry, stop } = useAnalysis(game, reviewKey);
   const analyzed = state.phase === 'running' || state.phase === 'ready' ? state.moves : [];
   const [focus, setFocus] = useState<'w' | 'b'>(() => losingSide(game.result));
-  const [rating, setRating] = useState<MaiaRating>(1500);
+  const rating = useSyncExternalStore(subscribeRating, readRating, serverRating);
   const maia = useMaia(game, analyzed, focus, rating, state.phase === 'ready');
   const played = analyzed.find((move) => move.ply === ply) ?? null;
   const decision =
@@ -211,7 +211,7 @@ export function ReviewPanel({
             maia={maia}
             onPly={onPly}
             onFocus={setFocus}
-            onRating={setRating}
+            onRating={writeRating}
             runningLabel={runningLabel}
           />
         ) : runningLabel ? (
