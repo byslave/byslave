@@ -14,16 +14,21 @@ type MoveListProps = {
 
 export function MoveList({ game, ply, onPly, classes }: MoveListProps) {
   const activeRef = useRef<HTMLButtonElement>(null);
+  const listRef = useRef<HTMLElement>(null);
+  const headerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const active = activeRef.current;
-    if (!active) return;
-    const scroller = nearestScroller(active);
-    if (!scroller) return;
-    const frame = scroller.getBoundingClientRect();
+    const list = listRef.current;
+    if (!active || !list) return;
+    const pageY = window.scrollY;
+    const headerHeight = headerRef.current?.offsetHeight ?? 0;
+    const frame = list.getBoundingClientRect();
     const box = active.getBoundingClientRect();
-    if (box.top < frame.top) scroller.scrollTop -= frame.top - box.top + 8;
-    else if (box.bottom > frame.bottom) scroller.scrollTop += box.bottom - frame.bottom + 8;
+    const visibleTop = frame.top + headerHeight;
+    if (box.top < visibleTop) list.scrollTop -= visibleTop - box.top + 8;
+    else if (box.bottom > frame.bottom) list.scrollTop += box.bottom - frame.bottom + 8;
+    if (window.scrollY !== pageY) window.scrollTo(0, pageY);
   }, [ply]);
 
   const rows: { number: number; white: number; black: number | null }[] = [];
@@ -36,8 +41,15 @@ export function MoveList({ game, ply, onPly, classes }: MoveListProps) {
   }
 
   return (
-    <nav className="min-h-24 flex-1 overflow-y-auto overscroll-contain" aria-label="Hamle listesi">
-      <div className="sticky top-0 grid grid-cols-[2.5rem_1fr_1fr] gap-1 border-b border-line bg-raised px-3 py-2 text-xs uppercase tracking-wide text-muted">
+    <nav
+      ref={listRef}
+      className="min-h-24 flex-1 overflow-y-auto overscroll-contain [overflow-anchor:none]"
+      aria-label="Hamle listesi"
+    >
+      <div
+        ref={headerRef}
+        className="sticky top-0 grid grid-cols-[2.5rem_1fr_1fr] gap-1 border-b border-line bg-raised px-3 py-2 text-xs uppercase tracking-wide text-muted"
+      >
         <span>#</span>
         <span>Beyaz</span>
         <span>Siyah</span>
@@ -48,6 +60,7 @@ export function MoveList({ game, ply, onPly, classes }: MoveListProps) {
           ref={ply === 0 ? activeRef : undefined}
           className={moveClass(ply === 0)}
           aria-current={ply === 0 ? 'true' : undefined}
+          onMouseDown={(event) => event.preventDefault()}
           onClick={() => onPly(0)}
         >
           Başlangıç
@@ -111,26 +124,12 @@ function MoveButton({
       style={moveClassName ? { color: classColor[moveClassName] } : undefined}
       aria-current={active ? 'step' : undefined}
       aria-label={label ? `${move.san}, ${label}` : move.san}
+      onMouseDown={(event) => event.preventDefault()}
       onClick={() => onPly(ply)}
     >
       {move.san}
     </button>
   );
-}
-
-function nearestScroller(node: HTMLElement): HTMLElement | null {
-  let current = node.parentElement;
-  while (current) {
-    const overflow = getComputedStyle(current).overflowY;
-    if (
-      (overflow === 'auto' || overflow === 'scroll') &&
-      current.scrollHeight > current.clientHeight + 1
-    ) {
-      return current;
-    }
-    current = current.parentElement;
-  }
-  return null;
 }
 
 function moveClass(active: boolean): string {

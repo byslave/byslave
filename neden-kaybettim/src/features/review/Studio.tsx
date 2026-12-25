@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useSyncExternalStore } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { parsePgn, type ParsedGame, type PgnErrorCode } from '@/lib/pgn/parsePgn';
 import { ImportPanel } from './ImportPanel';
 import { PgnForm } from './PgnForm';
@@ -42,6 +42,22 @@ export function Studio() {
   const [reviewKey, setReviewKey] = useState('acilis');
   const view = override ?? stored;
 
+  useEffect(() => {
+    if (!view.game) return;
+    const root = document.documentElement;
+    const previous = root.style.overflow;
+    const desktop = window.matchMedia('(min-width: 1024px)');
+    function apply() {
+      root.style.overflow = desktop.matches ? 'hidden' : previous;
+    }
+    apply();
+    desktop.addEventListener('change', apply);
+    return () => {
+      desktop.removeEventListener('change', apply);
+      root.style.overflow = previous;
+    };
+  }, [view.game]);
+
   function openPgn(raw: string) {
     const parsed = parsePgn(raw);
     if (!parsed.ok) {
@@ -55,6 +71,16 @@ export function Studio() {
     setReviewKey(`${Date.now()}`);
     writeSavedPgn(raw);
     window.scrollTo(0, 0);
+  }
+
+  function changePly(next: number) {
+    const y = window.scrollY;
+    setPly(next);
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => {
+        if (window.scrollY !== y) window.scrollTo(0, y);
+      });
+    });
   }
 
   function closeGame() {
@@ -111,7 +137,7 @@ export function Studio() {
             reviewKey={reviewKey}
             ply={ply}
             orientation={orientation}
-            onPly={setPly}
+            onPly={changePly}
             onFlip={() => setOrientation((current) => (current === 'white' ? 'black' : 'white'))}
             onClose={closeGame}
           />
